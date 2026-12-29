@@ -1,26 +1,123 @@
-:root { --ink: #14181f; --soft: #5b6472; --line: #d9dde3; --go: #0a5c3c; --bad: #a3261b; }
-* { box-sizing: border-box; }
+:root { color-scheme: light; --ink: #111418; --soft: #5a626d; --line: #dfe2e6; --pale: #f3f4f6; --bad: #a3261b; --c: #111418; --on: #fff; }
+*, ::before, ::after { box-sizing: border-box; }
+* { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-body { margin: 0; background: #f4f5f7; color: var(--ink); font: 17px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
-main { max-width: 480px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
-h1 { margin: 0 4px 16px; font-size: 28px; letter-spacing: -.02em; }
-h1 small { font-size: 15px; font-weight: 500; color: var(--soft); }
-section { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
-h2 { margin: 0 0 6px; font-size: 19px; }
-p { margin: 0 0 14px; color: var(--soft); }
-p.bad { color: var(--bad); }
-ol { margin: 0; padding-left: 22px; }
-button { display: block; width: 100%; min-height: 50px; margin-top: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; }
-button.main { background: var(--go); border-color: var(--go); color: #fff; }
-button:disabled { opacity: .5; }
-button:focus-visible { outline: 3px solid #7ab8ff; outline-offset: 2px; }
-#count { text-align: center; }
-#left { display: block; font-size: 44px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-ul { list-style: none; margin: 0; padding: 0; }
-ul li + li { border-top: 1px solid var(--line); }
-ul li { padding: 11px 0; }
-ul li b, ul li span { display: block; }
-ul li span { color: var(--soft); font-size: 15px; }
-#log:not(:empty), #trains:not(:empty) { margin-top: 14px; border-top: 1px solid var(--line); }
-#answer { margin: 14px 0 0; }
-#answer:empty { display: none; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.45 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+main { max-width: 520px; min-height: 100dvh; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+h1, h2, p, ul, ol { margin: 0; }
+ul { list-style: none; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #2f7de1; outline-offset: 2px; border-radius: 6px; }
+.soft { color: var(--soft); }
+.small { font-size: 15px; }
+.bad { color: var(--bad); }
+.wait { padding: 40px 0; text-align: center; color: var(--soft); }
+
+/* 머리 */
+.top { display: flex; align-items: center; min-height: 44px; margin-bottom: 18px; }
+.top h1 { flex: 1; font-size: 22px; letter-spacing: -.02em; }
+.top button { min-height: 44px; font-weight: 600; }
+.top .back { margin-left: -6px; padding: 0 14px 0 6px; }
+.top .back::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg) translate(1px, -1px); }
+
+/* 노선 표시 */
+.badge { flex: none; display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 9px; border-radius: 14px; background: var(--c); color: var(--on); font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.badge.num { width: 28px; padding: 0; font-size: 16px; }
+
+/* 버튼 */
+.main { display: block; width: 100%; min-height: 56px; padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 18px; text-align: center; }
+.plain { display: block; width: 100%; min-height: 52px; padding: 10px 18px; border-radius: 14px; background: var(--pale); font-weight: 600; text-align: center; }
+.main + .plain, .plain + .plain { margin-top: 10px; }
+.link { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* 알려 주는 말 */
+.note { padding: 14px 16px; border-radius: 14px; background: var(--pale); font-size: 15px; }
+.note b { display: block; font-size: 16px; }
+.note .main, .note .plain { margin-top: 12px; }
+.note .plain { background: #fff; }
+.note + .note, .note + .ends, .note + section { margin-top: 14px; }
+
+/* 두 역 고르기 : 노선도처럼 굵은 줄 하나에 역 두 개 */
+.ends { position: relative; margin-bottom: 14px; }
+.ends button.stop { position: relative; display: block; width: 100%; padding: 12px 56px 12px 46px; }
+.ends .stop span { display: block; font-size: 15px; color: var(--soft); }
+.ends .stop b { display: block; font-size: 32px; line-height: 1.2; letter-spacing: -.03em; }
+.ends .stop b.none { color: #9aa1ab; }
+.ends .stop::before { content: ""; position: absolute; left: 11px; width: 12px; background: var(--c); }
+.ends .stop:first-child::before { top: 50%; bottom: 0; }
+.ends .stop:nth-child(2)::before { top: 0; bottom: 50%; }
+.ends .stop::after { content: ""; position: absolute; left: 4px; top: calc(50% - 13px); width: 26px; height: 26px; border: 6px solid var(--c); border-radius: 50%; background: #fff; }
+.ends .swap { position: absolute; right: 0; top: calc(50% - 24px); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--pale); }
+.swap svg { width: 22px; height: 22px; }
+
+/* 목록 */
+.head { display: flex; align-items: baseline; justify-content: space-between; margin: 28px 0 4px; }
+.head h2 { font-size: 17px; }
+.head button { font-size: 15px; min-height: 36px; font-weight: 600; }
+.rows > li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.rows > li:last-child { border-bottom: 0; }
+.rows .row { flex: 1; min-width: 0; min-height: 58px; padding: 10px 0; display: flex; align-items: center; gap: 12px; }
+.rows .row > span:not(.badge) { flex: 1; min-width: 0; }
+.rows .row b, .rows .row small { display: block; }
+.rows .row b { font-size: 18px; }
+.rows .row small { font-size: 15px; color: var(--soft); }
+.rows .row > em { flex: none; font-style: normal; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.rows .del { flex: none; min-width: 56px; min-height: 44px; color: var(--bad); font-weight: 600; text-align: right; }
+.rows .mark { background: var(--pale); margin: 0 -18px; padding: 0 18px; }
+
+/* 역 찾기 */
+.search { width: 100%; height: 52px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; font-size: 18px; appearance: none; }
+.search::placeholder { color: #7c8490; }
+.lines { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.lines button { min-height: 44px; display: grid; place-items: center; }
+.lines .badge { height: 34px; min-width: 34px; border-radius: 17px; }
+.lines .badge.num { width: 34px; }
+.way { margin-top: 18px; font-size: 15px; color: var(--soft); }
+
+/* 알림 받을 때 */
+.when { display: flex; gap: 8px; margin: 8px 0 0; }
+.when button { flex: 1; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; text-align: center; font-weight: 600; color: var(--soft); }
+.when button[aria-pressed=true] { border-color: var(--ink); color: var(--ink); }
+.route { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+
+/* 타는 중 */
+.goal { padding-bottom: 18px; }
+.goal h1 { display: flex; align-items: center; gap: 10px; font-size: 40px; line-height: 1.15; letter-spacing: -.04em; }
+.goal .left { margin-top: 8px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.goal .live { white-space: pre-line; margin-top: 6px; font-size: 15px; color: var(--soft); }
+.goal .live.bad { color: var(--bad); }
+.map { position: relative; margin: 6px 0 24px; }
+.map li { position: relative; min-height: 50px; padding: 12px 0 12px 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.map li::before { content: ""; position: absolute; left: 11px; top: 0; bottom: -1px; width: 12px; background: var(--c); }
+.map li.big:first-child::before { top: 50%; }
+.map li.last::before { bottom: 50%; }
+.map li::after { content: ""; position: absolute; left: 11px; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.map li.big { font-size: 22px; font-weight: 700; min-height: 60px; }
+.map li.big::after { left: 4px; top: calc(50% - 13px); width: 26px; height: 26px; border: 6px solid var(--c); }
+.map li.fold::after { content: none; }
+.map li.fold button { min-height: 44px; font-size: 15px; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
+.map li.gone { color: #8a919c; }
+.map li small { flex: none; font-size: 15px; font-weight: 500; color: var(--soft); }
+.map li small.sent { color: var(--ink); font-weight: 600; }
+.map .train::before, .map .train::after { content: none; }
+.map .train { position: absolute; left: 0; min-height: 0; padding: 0; justify-content: center; width: 34px; height: 34px; margin-top: -17px; border-radius: 11px; background: var(--ink); border: 3px solid #fff; transition: top .8s ease; z-index: 1; }
+.map .train svg { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .map .train { transition: none; } }
+.foot { margin-top: auto; padding-top: 18px; }
+
+/* 설정 */
+section h2 { font-size: 19px; margin-bottom: 6px; }
+section + section { margin-top: 30px; }
+section ol { padding-left: 22px; }
+section .main, section .plain { margin-top: 12px; }
+.switch { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; }
+.switch span { flex: 1; }
+.switch small { display: block; font-size: 15px; color: var(--soft); }
+.switch i { flex: none; width: 52px; height: 32px; border-radius: 16px; background: #b8bec7; position: relative; transition: background .15s; }
+.switch i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked=true] i { background: var(--ink); }
+.switch[aria-checked=true] i::after { transform: translateX(20px); }
+.log { margin-top: 12px; }
+.log li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
