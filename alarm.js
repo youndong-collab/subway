@@ -1,5 +1,5 @@
 // 서버와 말하기, 알림 허용 받기
-import { SERVER } from './config.js?v=90cc28fa13';
+import { SERVER } from './config.js?v=34f8863575';
 
 export let sub = null;
 export let problem = ''; // 알림을 받을 수 없는 까닭

@@ -1,6 +1,7 @@
-import { LINES } from './lines.js?v=90cc28fa13';
-import { norm, path, stations } from './route.js?v=90cc28fa13';
-import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=90cc28fa13';
+import { LINES } from './lines.js?v=34f8863575';
+import { norm, path, stations } from './route.js?v=34f8863575';
+import { direct, nearest, placeOf, places, twin } from './near.js?v=34f8863575';
+import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=34f8863575';
 
 const app = document.getElementById('app');
 const h = (tag, props = {}, ...kids) => {
@@ -14,20 +15,24 @@ const h = (tag, props = {}, ...kids) => {
 };
 const icon = (d) => { const s = document.createElement('span'); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return s.firstChild; };
 const SWAP = '<path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/>';
+const PIN = '<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>';
+const star = (on) => { const s = icon('<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>'); if (on) s.setAttribute('fill', 'currentColor'); return s; };
 const TRAIN = '<g stroke="#fff"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l1.5-3M16 21l-1.5-3"/></g>';
 
-// 기억해 두는 것 : 탄 길, 알림 단계, 두 번 울리기
+// 기억해 두는 것 : 탄 길, 즐겨찾는 역, 알림 단계, 두 번 울리기, 내 위치를 써 보았는지
 const keep = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('subway-' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('subway-' + k, JSON.stringify(v)); } catch { /* 저장 못 해도 쓸 수는 있다 */ } },
 };
-const S = { line: null, from: null, to: null, stages: keep.get('stages', [2, 1, 0]), twice: keep.get('twice', false), routes: keep.get('routes', []), edit: false, ride: null, gap: 0 };
+const S = { line: null, from: null, to: null, stages: keep.get('stages', [2, 1, 0]), twice: keep.get('twice', false), routes: keep.get('routes', []), edit: false, ride: null, gap: 0, favs: [], near: null, home: false, touched: 0 };
 S.routes = S.routes.filter((r) => LINES[r.line] && path(r.line, r.from, r.to));
+S.favs = [...new Set(keep.get('favs', []).map(([l, n]) => placeOf(l, n)).filter(Boolean))];
+const saveFavs = () => keep.set('favs', S.favs.map((p) => [p.lines[0], p.names[p.lines[0]]]));
 if (S.routes[0]) ({ line: S.line, from: S.from, to: S.to } = S.routes[0]);
 
 let screen = 0, timer = 0;                    // 화면을 옮기면 번호가 바뀌어, 늦게 온 답이 새 화면을 덮지 않는다
 function show(...kids) { app.replaceChildren(...kids.flat().filter(Boolean)); }
-function enter() { clearTimeout(timer); window.scrollTo(0, 0); return ++screen; }
+function enter() { clearTimeout(timer); S.home = false; window.scrollTo(0, 0); return ++screen; }
 
 const paint = (line) => {
   const c = LINES[line].color, v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((x) => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
@@ -40,23 +45,86 @@ const mins = (ms) => { const m = Math.round(ms / 60e3); return m <= 0 ? '곧' : 
 const clock = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(11, 16);
 const serverNow = () => Date.now() + S.gap;
 const at = (name, s) => `${name} ${['들어가는 중', '도착', '출발', '가는 중'][s]}`;
+const far = (m) => m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(1)}km`;
+const called = (p) => [...new Set(Object.values(p.names))].join('·') + (twin(p) ? `(${LINES[p.lines[0]].name})` : '');
+
+// 탈 역과 내릴 역을 자리(갈아탈 수 있는 같은 역은 하나)로 다룬다. 노선은 둘을 한 번에 잇는 것 가운데 고른다.
+const here = () => S.from ? placeOf(S.line, S.from) : null, goal = () => S.to ? placeOf(S.line, S.to) : null;
+function join(a, b, want) {
+  const ways = direct(a, b), line = ways.includes(want) ? want : ways[0] ?? (a.lines.includes(want) ? want : a.lines[0]);
+  Object.assign(S, { line, from: a.names[line], to: ways.length ? b.names[line] : null });
+}
+const board = (p, want = S.line) => { const a = here(), b = goal(); join(p, b === p ? a : b, want); }; // 내릴 역에 와 있으면 돌아가는 길로 본다
 const label = (n) => n === 0 ? '도착 직전' : `${n}정거장 전`;
 
 /* ───── 처음 ───── */
 function home() {
-  enter(); S.edit &&= S.routes.length > 0;
-  const stop = (what, name) => h('button', { class: 'stop', onclick: () => pick(what) }, h('span', {}, what === 'from' ? '탈 역' : '내릴 역'), h('b', { class: name ? null : 'none' }, name ?? '역 고르기'));
+  enter(); S.home = true; S.edit &&= S.routes.length > 0;
+  const a = here(), b = goal(), ways = direct(a, b), spot = S.near?.list?.find((x) => x.place === a);
+  const stop = (what, name) => h('button', { class: 'stop', onclick: () => pick(what) }, h('span', {}, what === 'to' ? '내릴 역' : spot ? `탈 역 · 내 위치에서 ${far(spot.m)}` : '탈 역'), h('b', { class: name ? null : 'none' }, name ?? '역 고르기'));
+  const tell = h('p', { class: 'bad small', role: 'alert' });
   show(
     h('header', { class: 'top' }, h('h1', {}, '지하철 알림'), h('button', { onclick: setup }, '알림 설정')),
-    notice(),
-    h('div', { class: 'ends', style: S.line ? paint(S.line) : null },
+    notice(), nearby(a),
+    h('div', { class: 'ends', style: S.line && (S.to || a?.lines.length === 1) ? paint(S.line) : null },
       stop('from', S.from), stop('to', S.to),
-      S.from && S.to && h('button', { class: 'swap', 'aria-label': '탈 역과 내릴 역 바꾸기', onclick: () => { [S.from, S.to] = [S.to, S.from]; home(); } }, icon(SWAP))),
+      S.from && S.to && h('button', { class: 'swap', 'aria-label': '탈 역과 내릴 역 바꾸기', onclick: () => { S.touched = Date.now(); [S.from, S.to] = [S.to, S.from]; home(); } }, icon(SWAP))),
+    ways.length > 1 && h('div', { class: 'via', role: 'group', 'aria-label': '탈 노선' }, h('span', {}, '탈 노선'), ways.map((l) => h('button', { 'aria-pressed': String(l === S.line), onclick: () => { S.touched = Date.now(); join(a, b, l); home(); } }, badge(l)))),
     h('button', { class: 'main', disabled: !(S.from && S.to), onclick: trains }, '열차 찾기'),
+    h('div', { class: 'head' }, h('h2', {}, '즐겨찾는 역으로 가기'), S.favs.length > 0 && h('button', { onclick: () => pick('fav') }, '고치기')),
+    S.favs.length > 0 ? favorites(a, tell) : h('button', { class: 'plain', style: 'margin-top:8px', onclick: () => pick('fav') }, '즐겨찾는 역 넣기'), tell,
     S.routes.length > 0 && h('div', { class: 'head' }, h('h2', {}, '최근 탄 길'), h('button', { onclick: () => { S.edit = !S.edit; home(); } }, S.edit ? '마침' : '지우기')),
     S.routes.length > 0 && h('ul', { class: 'rows' }, S.routes.map((r, i) => h('li', {},
-      h('button', { class: 'row', onclick: () => { Object.assign(S, { line: r.line, from: r.from, to: r.to, edit: false }); trains(); } }, badge(r.line), h('span', {}, h('b', {}, `${r.from} → ${r.to}`))),
+      h('button', { class: 'row', onclick: () => { Object.assign(S, { line: r.line, from: r.from, to: r.to, edit: false, touched: Date.now() }); trains(); } }, badge(r.line), h('span', {}, h('b', {}, `${r.from} → ${r.to}`))),
       S.edit && h('button', { class: 'del', 'aria-label': `${r.from}에서 ${r.to} 지우기`, onclick: () => { S.routes.splice(i, 1); keep.set('routes', S.routes); home(); } }, '지우기')))));
+}
+
+// 즐겨찾는 역 : 누르면 내릴 역이 되어 바로 열차를 찾는다
+const favorites = (a, tell, all = true) => h('div', { class: 'pills' }, S.favs.filter((p) => all || p !== a).map((p) => {
+  const [way] = direct(a, p);
+  return h('button', { class: a && !way ? 'pill off' : 'pill', disabled: p === a, onclick: () => {
+    if (!a) { S.line = p.lines[0]; S.to = p.names[S.line]; return pick('from'); }
+    if (!way) { tell.textContent = `${called(a)}에서 ${called(p)}까지 갈아타지 않고 가는 노선이 없습니다. 갈아탈 역까지 먼저 고르세요.`; return; }
+    S.touched = Date.now(); join(a, p, way); trains();
+  } }, way && badge(way), called(p), p === a && h('small', {}, '탈 역'));
+}));
+
+/* ───── 내 위치 ───── */
+// 위치는 화면 안에서 가까운 역을 찾는 데만 쓰고 서버로 보내지 않는다.
+function nearby(a) {
+  if (!navigator.geolocation) return null;
+  const g = S.near;
+  if (g?.busy) return h('div', { class: 'near' }, h('button', { class: 'pill', disabled: true }, icon(PIN), '내 위치를 찾는 중'), h('p', { class: 'soft small' }, '위치는 이 아이폰 안에서만 씁니다.'));
+  if (!g?.list) return h('div', { class: 'near' }, h('button', { class: 'pill', onclick: () => locate() }, icon(PIN), '내 위치에서 가까운 역'), g?.bad && h('p', { class: 'bad small', role: 'alert' }, g.bad));
+  return h('div', { class: 'near' }, h('div', { class: 'pills', role: 'group', 'aria-label': '내 위치에서 가까운 역' },
+    h('button', { class: 'pill only', 'aria-label': '내 위치 다시 찾기', onclick: () => locate() }, icon(PIN)),
+    g.list.map((x) => h('button', { class: 'pill', 'aria-pressed': String(x.place === a), onclick: () => { S.touched = Date.now(); if (x.place !== a) board(x.place); home(); } }, called(x.place), h('small', {}, far(x.m))))),
+    g.rough && h('p', { class: 'soft small' }, '위치가 정확하지 않아 역을 정하지 않았습니다. 탈 역을 골라 주세요.'));
+}
+const where = (o) => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, o));
+async function locate(auto) { // auto : 앱을 열거나 돌아왔을 때 조용히
+  if (locate.busy) return; locate.busy = true;
+  if (!auto) { S.near = { busy: true }; home(); }
+  let next;
+  try {
+    // 지하에서는 위성이 안 잡히므로 와이파이와 기지국으로 먼저 찾고, 흐릿할 때만 정밀하게 다시 찾는다
+    let p = await where({ enableHighAccuracy: false, maximumAge: 20e3, timeout: 8e3 }).catch((e) => { if (e.code === 1) throw e; return null; });
+    if (!p || p.coords.accuracy > 400) { const q = await where({ enableHighAccuracy: true, maximumAge: 0, timeout: 12e3 }).catch((e) => { if (p) return p; throw e; }); if (!p || q.coords.accuracy < p.coords.accuracy) p = q; }
+    const list = nearest(p.coords.latitude, p.coords.longitude), [one] = list;
+    if (one.m > 5000) next = { bad: `가까운 역이 없습니다. 가장 가까운 ${called(one.place)}역까지 ${far(one.m)}입니다.` };
+    else { next = { list: list.filter((x) => x.m < one.m + 1000), rough: p.coords.accuracy > 1000, when: Date.now() }; keep.set('here', true); }
+  } catch (e) { next = { bad: e.code === 1 ? '위치를 쓸 수 없습니다. 아이폰 설정의 「개인정보 보호 및 보안」 → 「위치 서비스」에서 Safari 웹 사이트를 허용하세요.' : '지금은 위치를 찾지 못했습니다. 다시 누르거나 역을 직접 고르세요.' }; }
+  locate.busy = false;
+  if (auto && (next.bad || !S.home || recent())) return;
+  S.near = next;
+  if (!S.home) return;
+  if (next.list && !next.rough && next.list[0].place !== here()) board(next.list[0].place);
+  const y = window.scrollY; home(); window.scrollTo(0, y);
+}
+const recent = () => Date.now() - S.touched < 30 * 60e3; // 방금 손으로 고른 역은 건드리지 않는다
+async function follow() { // 한 번 써 본 뒤로는, 허락을 다시 묻지 않아도 될 때만 스스로 찾는다
+  if (!navigator.geolocation || !keep.get('here') || !S.home || recent() || Date.now() - (S.near?.when ?? 0) < 180e3) return;
+  try { if ((await navigator.permissions.query({ name: 'geolocation' })).state === 'granted') locate(true); } catch { /* 물어볼 수 없으면 누를 때만 */ }
 }
 
 function notice() {
@@ -73,36 +141,47 @@ const ALL = Object.keys(LINES).flatMap((line) => stations(line).map((name) => ({
 
 function pick(what) {
   enter();
-  const from = what === 'to' ? S.from : null;   // 내릴 역은 탈 역과 같은 노선에서만 고른다
-  let line = from ? S.line : null;
-  const box = h('div'), chips = h('div', { class: 'lines' });
+  const fav = what === 'fav', a = what === 'to' ? here() : null;   // 내릴 역은 탈 역에서 갈아타지 않고 가는 역에서만 고른다
+  let line = a ? S.line : null;
+  const box = h('div'), chips = h('div', { class: 'lines' }), lines = a ? a.lines : Object.keys(LINES), tell = h('p', { class: 'bad small', role: 'alert' });
+  const quick = a && S.favs.some((p) => p !== a) ? h('div', {}, favorites(a, tell, false), tell) : null;
   const input = h('input', { class: 'search', type: 'search', placeholder: '역 이름', 'aria-label': '역 이름으로 찾기', autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'search', oninput: () => list() });
   const choose = (l, name) => {
-    if (what === 'from') { if (S.line !== l || S.to === name || (S.to && !path(l, name, S.to))) S.to = null; S.line = l; S.from = name; return S.to ? home() : pick('to'); }
-    S.to = name; S.line = l; S.from ? trains() : pick('from');
+    S.touched = Date.now();
+    if (what === 'from') { board(placeOf(l, name), l); return S.to ? home() : pick('to'); }
+    S.line = l; S.to = name; if (!a) { S.from = null; return pick('from'); }
+    S.from = a.names[l]; trains();
   };
   const row = ({ line: l, name }, withBadge) => {
-    const here = name === from;
-    return h('li', { class: here ? 'mark' : null }, h('button', { class: 'row', disabled: here, onclick: () => choose(l, name) }, withBadge && badge(l), h('span', {}, h('b', {}, name)), here && h('small', {}, '탈 역')));
+    const mine = a && name === a.names[l];
+    return h('li', { class: mine ? 'mark' : null }, h('button', { class: 'row', disabled: mine, onclick: () => choose(l, name) }, withBadge && badge(l), h('span', {}, h('b', {}, name)), mine && h('small', {}, '탈 역')));
   };
+  const favRow = (p) => { // 별을 누르면 넣고, 다시 누르면 뺀다
+    const b = h('button', { class: 'row', onclick: () => { S.favs = S.favs.includes(p) ? S.favs.filter((x) => x !== p) : [...S.favs, p]; saveFavs(); draw(); } }), draw = () => { const on = S.favs.includes(p); b.setAttribute('aria-pressed', String(on)); b.replaceChildren(h('span', {}, h('b', {}, called(p)), h('span', { class: 'bs' }, p.lines.map(badge))), h('span', { class: on ? 'star on' : 'star' }, star(on))); };
+    draw(); return h('li', {}, b);
+  };
+  const can = (x) => !a || (a.lines.includes(x.line) && (x.name === a.names[x.line] || path(x.line, a.names[x.line], x.name)));
+  const order = (q) => (x, y) => (y.key === q) - (x.key === q) || y.key.startsWith(q) - x.key.startsWith(q) || x.name.localeCompare(y.name, 'ko');
   const list = () => {
-    const q = norm(input.value.trim()), can = (x) => (!line || x.line === line) && (!from || x.name === from || path(line, from, x.name));
-    chips.hidden = !!from || !!q;
+    const q = norm(input.value.trim());
+    chips.hidden = lines.length < 2 || !!q; if (quick) quick.hidden = !!q;
     if (q) {
-      const hit = ALL.filter((x) => can(x) && x.key.includes(q)).sort((a, b) => (b.key === q) - (a.key === q) || b.key.startsWith(q) - a.key.startsWith(q) || a.name.localeCompare(b.name, 'ko')).slice(0, 40);
-      const other = from && !hit.length && ALL.some((x) => x.key.includes(q));
-      return box.replaceChildren(hit.length ? h('ul', { class: 'rows' }, hit.map((x) => row(x, true))) : h('p', { class: 'wait' }, other ? `${LINES[line].name}으로 바로 갈 수 없는 역입니다. 갈아탈 역까지 먼저 고르세요.` : '찾는 역이 없습니다.'));
+      let hit = ALL.filter((x) => x.key.includes(q)).sort(order(q));
+      if (fav) { hit = [...new Set(hit.map((x) => placeOf(x.line, x.name)))].slice(0, 40); return box.replaceChildren(hit.length ? h('ul', { class: 'rows' }, hit.map(favRow)) : h('p', { class: 'wait' }, '찾는 역이 없습니다.')); }
+      const any = hit.length; hit = hit.filter(can).slice(0, 40);
+      return box.replaceChildren(hit.length ? h('ul', { class: 'rows' }, hit.map((x) => row(x, true))) : h('p', { class: 'wait' }, any ? '갈아타지 않고는 갈 수 없는 역입니다. 갈아탈 역까지 먼저 고르세요.' : '찾는 역이 없습니다.'));
     }
-    if (!line) return box.replaceChildren(h('p', { class: 'wait' }, '역 이름을 적거나 노선을 고르세요.'));
+    if (!line && fav && S.favs.length) return box.replaceChildren(h('div', { class: 'head' }, h('h2', {}, '넣어 둔 역')), h('ul', { class: 'rows' }, S.favs.map(favRow)));
+    if (!line) return box.replaceChildren(h('p', { class: 'wait' }, fav ? '자주 내리는 역을 찾아 별을 누르세요.' : '역 이름을 적거나 노선을 고르세요.'));
     const seen = new Set();
     box.replaceChildren(...LINES[line].ways.flatMap(([names], i) => {
       const mine = names.filter((n) => !seen.has(n) && can({ line, name: n })); mine.forEach((n) => seen.add(n));
-      return mine.length ? [i > 0 && h('p', { class: 'way' }, `${names[0]} – ${names.at(-1)}`), h('ul', { class: 'rows' }, mine.map((name) => row({ line, name })))].filter(Boolean) : [];
+      return mine.length ? [i > 0 && h('p', { class: 'way' }, `${names[0]} – ${names.at(-1)}`), h('ul', { class: 'rows' }, mine.map((name) => fav ? favRow(placeOf(line, name)) : row({ line, name })))].filter(Boolean) : [];
     }));
-    if (from) box.querySelector('.mark')?.scrollIntoView({ block: 'center' });
+    if (a && !quick) box.querySelector('.mark')?.scrollIntoView({ block: 'center' });
   };
-  const chip = () => chips.replaceChildren(...Object.keys(LINES).map((l) => h('button', { 'aria-pressed': String(l === line), style: line && l !== line ? 'opacity:.35' : null, onclick: () => { line = l === line ? null : l; chip(); list(); } }, badge(l))));
-  show(top(what === 'from' ? '어디에서 타세요?' : '어디에서 내리세요?', home), input, chips, from && h('p', { class: 'soft small', style: 'margin-top:10px' }, `${LINES[line].name}에서 바로 가는 역만 나옵니다. 갈아탈 때는 갈아탈 역까지 고르세요.`), box);
+  const chip = () => chips.replaceChildren(...lines.map((l) => h('button', { 'aria-pressed': String(l === line), style: line && l !== line ? 'opacity:.35' : null, onclick: () => { line = l === line && !a ? null : l; chip(); list(); } }, badge(l))));
+  show(top({ from: '어디에서 타세요?', to: '어디에서 내리세요?', fav: '즐겨찾는 역' }[what], home), quick, input, chips, a && h('p', { class: 'soft small', style: 'margin-top:10px' }, `${called(a)}에서 갈아타지 않고 가는 역만 나옵니다. 갈아탈 때는 갈아탈 역까지 고르세요.`), box);
   chip(); list();
 }
 
@@ -189,7 +268,7 @@ function riding() {
   };
   const boardIn = (r, now) => { const w = r.boardAt - now; return w < 40e3 ? '곧 옵니다' : `${mins(w)} 뒤 옵니다`; };
   const stop = async (e) => { e.currentTarget.disabled = true; try { await call('/ride/stop', { sub }); S.ride = null; if (me === screen) home(); } catch (x) { live.className = 'live bad'; live.textContent = x.message; foot.firstChild.disabled = false; } };
-  const finish = async () => { const r = S.ride; S.ride = null; keep.set('seen', r.id); home(); call('/ride/stop', { sub }).catch(() => {}); };
+  const finish = async () => { const r = S.ride; S.ride = null; keep.set('seen', r.id); home(); follow(); call('/ride/stop', { sub }).catch(() => {}); };
   const load = async () => {
     clearTimeout(timer);
     try { const r = await call('/ride/state', { sub }); if (me !== screen) return; S.gap = r.now - Date.now(); if (!r.ride) { S.ride = null; return home(); } S.ride = r.ride; draw(); }
@@ -229,9 +308,9 @@ function setup() {
 }
 
 /* ───── 시작 ───── */
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { trains.again?.(); riding.again?.(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { trains.again?.(); riding.again?.(); follow(); } });
 (async () => {
   await prepare();
   if (sub) try { const r = await call('/ride/state', { sub }); S.gap = r.now - Date.now(); if (r.ride && !(r.ride.end && (r.ride.id === keep.get('seen') || r.now - r.ride.end > 30 * 60e3))) { S.ride = r.ride; return riding(); } } catch { /* 서버가 안 되면 처음 화면으로 */ }
-  home();
+  home(); follow();
 })();

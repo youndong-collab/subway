@@ -52,6 +52,25 @@ button:disabled { opacity: .45; cursor: default; }
 .ends .swap { position: absolute; right: 0; top: calc(50% - 24px); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--pale); }
 .swap svg { width: 22px; height: 22px; }
 
+/* 알약 단추 : 가까운 역, 즐겨찾는 역 */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px; border-radius: 24px; background: var(--pale); font-weight: 600; }
+.pill svg { flex: none; width: 22px; height: 22px; margin-left: -4px; }
+.pill.only { width: 48px; padding: 0; justify-content: center; }
+.pill.only svg { margin: 0; }
+.pill .badge { margin-left: -8px; }
+.pill small { font-size: 15px; font-weight: 500; color: var(--soft); }
+.pill.off { color: var(--soft); }
+.pill[aria-pressed=true] { background: var(--ink); color: #fff; }
+.pill[aria-pressed=true] small { color: #cdd2d9; }
+.pills + .bad:not(:empty), .near p { margin-top: 8px; }
+.head + .pills { margin-top: 8px; }
+.near { margin-bottom: 12px; }
+.via { display: flex; align-items: center; gap: 10px; margin: -4px 0 14px; padding-left: 46px; font-size: 15px; color: var(--soft); }
+.via button { min-width: 44px; min-height: 44px; display: grid; place-items: center; opacity: .35; }
+.via button[aria-pressed=true] { opacity: 1; }
+.pills + p + .search, div:has(> .pills) + .search { margin-top: 16px; }
+
 /* 목록 */
 .head { display: flex; align-items: baseline; justify-content: space-between; margin: 28px 0 4px; }
 .head h2 { font-size: 17px; }
@@ -66,6 +85,13 @@ button:disabled { opacity: .45; cursor: default; }
 .rows .row > em { flex: none; font-style: normal; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
 .rows .del { flex: none; min-width: 56px; min-height: 44px; color: var(--bad); font-weight: 600; text-align: right; }
 .rows .mark { background: var(--pale); margin: 0 -18px; padding: 0 18px; }
+
+.rows .bs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.rows .bs .badge { min-width: 22px; height: 22px; padding: 0 7px; font-size: 13px; }
+.rows .bs .badge.num { width: 22px; padding: 0; font-size: 14px; }
+.rows .row > span.star { flex: none; width: 44px; display: grid; place-items: center; color: #8a919c; }
+.star svg { width: 28px; height: 28px; stroke-width: 1.8; }
+.rows .row > span.star.on { color: #c98a00; }
 
 /* 역 찾기 */
 .search { width: 100%; height: 52px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; font-size: 18px; appearance: none; }
