@@ -1,0 +1,26 @@
+:root { --ink: #14181f; --soft: #5b6472; --line: #d9dde3; --go: #0a5c3c; --bad: #a3261b; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #f4f5f7; color: var(--ink); font: 17px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+main { max-width: 480px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+h1 { margin: 0 4px 16px; font-size: 28px; letter-spacing: -.02em; }
+h1 small { font-size: 15px; font-weight: 500; color: var(--soft); }
+section { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+h2 { margin: 0 0 6px; font-size: 19px; }
+p { margin: 0 0 14px; color: var(--soft); }
+p.bad { color: var(--bad); }
+ol { margin: 0; padding-left: 22px; }
+button { display: block; width: 100%; min-height: 50px; margin-top: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; }
+button.main { background: var(--go); border-color: var(--go); color: #fff; }
+button:disabled { opacity: .5; }
+button:focus-visible { outline: 3px solid #7ab8ff; outline-offset: 2px; }
+#count { text-align: center; }
+#left { display: block; font-size: 44px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+ul { list-style: none; margin: 0; padding: 0; }
+ul li + li { border-top: 1px solid var(--line); }
+ul li { padding: 11px 0; }
+ul li b, ul li span { display: block; }
+ul li span { color: var(--soft); font-size: 15px; }
+#log:not(:empty), #trains:not(:empty) { margin-top: 14px; border-top: 1px solid var(--line); }
+#answer { margin: 14px 0 0; }
+#answer:empty { display: none; }
