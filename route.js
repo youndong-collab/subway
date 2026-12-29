@@ -1,12 +1,12 @@
 // 노선 위의 길 찾기와 열차가 앞으로 지날 역. 화면과 서버가 함께 쓴다.
-import { LINES } from './lines.js?v=eba96def32';
+import { LINES } from './lines.js?v=90cc28fa13';
 
 // 서울시 실시간 정보와 역 목록은 이름 적는 법이 조금씩 다르다. 견줄 때는 괄호와 점을 떼고 본다.
 export function norm(n) {
   const t = n.replace(/\(.*?\)/g, '').replace(/[\s.·ㆍ]/g, '');
   return t === '서울역' || t === '신내역' ? t.slice(0, -1) : t;
 }
-const ALIAS = { 당고개: '불암산', 뚝섬유원지: '자양', 응암순환: '응암', 지제: '평택지제', 화전: '한국항공대' };
+const ALIAS = { 당고개: '불암산', 뚝섬유원지: '자양', 응암순환: '응암', 지제: '평택지제', 화전: '한국항공대', 총신대입구: '이수', 이수: '총신대입구' };
 
 const G = {};
 for (const [id, l] of Object.entries(LINES)) {
