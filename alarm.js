@@ -1,10 +1,10 @@
 // 서버와 말하기, 알림 허용 받기
-import { SERVER } from './config.js?v=34f8863575';
+import { SERVER } from './config.js?v=47a287be82';
+import { apple, installed, W } from './words.js?v=47a287be82';
 
 export let sub = null;
 export let problem = ''; // 알림을 받을 수 없는 까닭
-export const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const needHome = apple && !navigator.standalone;
+export const needHome = apple && !installed;
 
 export async function call(path, body) {
   const r = await fetch(SERVER + path, { ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), signal: AbortSignal.timeout(20000) })
@@ -16,7 +16,7 @@ export async function call(path, body) {
 
 export async function prepare() {
   if (needHome) return;
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) { problem = '이 기기나 브라우저는 웹앱 알림을 지원하지 않습니다. 아이폰은 iOS 16.4부터 됩니다.'; return; }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { problem = W.old; return; }
   try {
     const reg = await navigator.serviceWorker.register('sw.js');
     if (Notification.permission === 'granted') sub = await reg.pushManager.getSubscription();
@@ -31,7 +31,7 @@ export async function allow() {
   if (problem) throw new Error(problem);
   if (sub) return sub;
   const ok = await Notification.requestPermission();
-  if (ok !== 'granted') throw new Error('알림이 꺼져 있습니다. 아이폰 설정 > 알림 > 지하철 알림에서 켜 주세요.');
+  if (ok !== 'granted') throw new Error(W.off);
   const { key } = await call('/key'), reg = await navigator.serviceWorker.ready;
   let cur = await reg.pushManager.getSubscription();
   if (cur && !same(cur.options.applicationServerKey, key)) { await cur.unsubscribe(); cur = null; }

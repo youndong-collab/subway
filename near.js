@@ -1,6 +1,6 @@
 // 역의 자리 : 내 위치에서 가까운 역, 갈아탈 수 있는 같은 역, 두 역을 한 번에 잇는 노선. 화면에서만 쓴다.
-import { PLACES } from './places.js?v=34f8863575';
-import { path, total } from './route.js?v=34f8863575';
+import { PLACES } from './places.js?v=47a287be82';
+import { path, total } from './route.js?v=47a287be82';
 
 export const places = PLACES.map(([name, ...v]) => {
   const p = { name, lines: [], names: {}, spots: [] };

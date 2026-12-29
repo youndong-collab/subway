@@ -1,7 +1,8 @@
-import { LINES } from './lines.js?v=34f8863575';
-import { norm, path, stations } from './route.js?v=34f8863575';
-import { direct, nearest, placeOf, places, twin } from './near.js?v=34f8863575';
-import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=34f8863575';
+import { LINES } from './lines.js?v=47a287be82';
+import { norm, path, stations } from './route.js?v=47a287be82';
+import { direct, nearest, placeOf, places, twin } from './near.js?v=47a287be82';
+import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=47a287be82';
+import { W } from './words.js?v=47a287be82';
 
 const app = document.getElementById('app');
 const h = (tag, props = {}, ...kids) => {
@@ -94,7 +95,7 @@ const favorites = (a, tell, all = true) => h('div', { class: 'pills' }, S.favs.f
 function nearby(a) {
   if (!navigator.geolocation) return null;
   const g = S.near;
-  if (g?.busy) return h('div', { class: 'near' }, h('button', { class: 'pill', disabled: true }, icon(PIN), '내 위치를 찾는 중'), h('p', { class: 'soft small' }, '위치는 이 아이폰 안에서만 씁니다.'));
+  if (g?.busy) return h('div', { class: 'near' }, h('button', { class: 'pill', disabled: true }, icon(PIN), '내 위치를 찾는 중'), h('p', { class: 'soft small' }, W.inside));
   if (!g?.list) return h('div', { class: 'near' }, h('button', { class: 'pill', onclick: () => locate() }, icon(PIN), '내 위치에서 가까운 역'), g?.bad && h('p', { class: 'bad small', role: 'alert' }, g.bad));
   return h('div', { class: 'near' }, h('div', { class: 'pills', role: 'group', 'aria-label': '내 위치에서 가까운 역' },
     h('button', { class: 'pill only', 'aria-label': '내 위치 다시 찾기', onclick: () => locate() }, icon(PIN)),
@@ -113,7 +114,7 @@ async function locate(auto) { // auto : 앱을 열거나 돌아왔을 때 조용
     const list = nearest(p.coords.latitude, p.coords.longitude), [one] = list;
     if (one.m > 5000) next = { bad: `가까운 역이 없습니다. 가장 가까운 ${called(one.place)}역까지 ${far(one.m)}입니다.` };
     else { next = { list: list.filter((x) => x.m < one.m + 1000), rough: p.coords.accuracy > 1000, when: Date.now() }; keep.set('here', true); }
-  } catch (e) { next = { bad: e.code === 1 ? '위치를 쓸 수 없습니다. 아이폰 설정의 「개인정보 보호 및 보안」 → 「위치 서비스」에서 Safari 웹 사이트를 허용하세요.' : '지금은 위치를 찾지 못했습니다. 다시 누르거나 역을 직접 고르세요.' }; }
+  } catch (e) { next = { bad: e.code === 1 ? W.noPlace : '지금은 위치를 찾지 못했습니다. 다시 누르거나 역을 직접 고르세요.' }; }
   locate.busy = false;
   if (auto && (next.bad || !S.home || recent())) return;
   S.near = next;
@@ -132,7 +133,7 @@ function notice() {
   if (problem) return h('div', { class: 'note bad', style: 'margin-bottom:14px' }, problem);
   if (sub) return null;
   const why = h('p', { class: 'bad', role: 'alert' });
-  return h('div', { class: 'note', style: 'margin-bottom:14px' }, h('b', {}, '알림이 꺼져 있습니다'), '내릴 역을 워치로 알리려면 켜야 합니다.', why,
+  return h('div', { class: 'note', style: 'margin-bottom:14px' }, h('b', {}, '알림이 꺼져 있습니다'), W.why, why,
     h('button', { class: 'plain', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await allow(); home(); } catch (x) { why.textContent = x.message; b.disabled = false; } } }, '알림 켜기'));
 }
 
@@ -291,7 +292,7 @@ function setup() {
     try {
       const r = await call('/start', { sub, plan }); if (me !== screen) return;
       const ends = r.at.map((t) => t - r.now + Date.now()); log.replaceChildren(); box.replaceChildren();
-      const tick = () => { if (me !== screen) return; const next = ends.find((t) => t > Date.now()); if (next) { say(`${Math.ceil((next - Date.now()) / 1000)}초 뒤에 옵니다. 지금 아이폰을 잠그세요.`); timer = setTimeout(tick, 250); } else { say('모두 보냈습니다. 워치가 울렸나요?'); tests(); timer = setTimeout(history, 2500); } };
+      const tick = () => { if (me !== screen) return; const next = ends.find((t) => t > Date.now()); if (next) { say(`${Math.ceil((next - Date.now()) / 1000)}초 뒤에 옵니다. ${W.lock}`); timer = setTimeout(tick, 250); } else { say(W.done); tests(); timer = setTimeout(history, 2500); } };
       tick();
     } catch (e) { say(e.message, true); tests(); }
   };
@@ -299,9 +300,10 @@ function setup() {
   const on = () => { say('알림이 켜져 있습니다.'); tests(); };
   const twice = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.twice), onclick: () => { S.twice = !S.twice; keep.set('twice', S.twice); twice.setAttribute('aria-checked', String(S.twice)); } }, h('span', {}, '두 번씩 울리기', h('small', {}, '알림마다 6초 뒤에 한 번 더 울립니다.')), h('i'));
   show(top('알림 설정', S.ride ? riding : home),
-    h('section', {}, h('h2', {}, '워치 알림'), state, box, log),
+    h('section', {}, h('h2', {}, W.title), state, box, log),
     h('section', {}, twice),
-    h('section', {}, h('h2', {}, '워치가 울리지 않는다면'), h('p', { class: 'soft' }, '집중 모드(방해금지, 수면, 업무)가 켜져 있으면 소리와 진동 없이 알림 센터에만 쌓입니다.'), h('ol', { style: 'margin-top:10px' }, h('li', {}, '아이폰 설정에서 「집중 모드」를 엽니다.'), h('li', {}, '쓰는 모드를 고르고 「앱」을 누릅니다.'), h('li', {}, '허용할 앱에 「지하철 알림」을 추가합니다.')), h('p', { class: 'soft small', style: 'margin-top:12px' }, '아이폰이 잠겨 있고 워치를 차고 있을 때 워치로 옵니다. 아이폰을 쓰는 중이면 아이폰에 뜹니다.')));
+    h('section', {}, h('h2', {}, W.help.title), h('p', { class: 'soft' }, W.help.lead), h('ol', { style: 'margin-top:10px' }, W.help.steps.map((s) => h('li', {}, s))), h('p', { class: 'soft small', style: 'margin-top:12px' }, W.help.tail)),
+    W.home && h('section', {}, h('h2', {}, '홈 화면에 두기'), h('p', { class: 'soft' }, W.home)));
   if (needHome || problem) say(problem || '홈 화면에 추가한 아이콘으로 열어야 알림을 켤 수 있습니다.', !!problem);
   else if (sub) on();
   else { say('아직 꺼져 있습니다.'); box.replaceChildren(h('button', { class: 'main', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await allow(); if (me === screen) on(); } catch (x) { say(x.message, true); b.disabled = false; } } }, '알림 켜기')); }
