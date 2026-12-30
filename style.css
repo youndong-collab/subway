@@ -19,6 +19,10 @@ button:disabled { opacity: .45; cursor: default; }
 .top { display: flex; align-items: center; min-height: 44px; margin-bottom: 18px; }
 .top h1 { flex: 1; font-size: 22px; letter-spacing: -.02em; }
 .top button { min-height: 44px; font-weight: 600; }
+.top h1:has(+ .area) { flex: none; }
+.top .area { position: relative; display: flex; align-items: center; gap: 4px; min-height: 36px; margin: 0 auto 0 10px; padding: 0 10px 0 14px; border-radius: 18px; background: var(--pale); font-size: 16px; }
+.top .area::after { content: ""; position: absolute; inset: -5px 0; }
+.area svg { width: 18px; height: 18px; }
 .top .back { margin-left: -6px; padding: 0 14px 0 6px; }
 .top .back::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg) translate(1px, -1px); }
 
@@ -90,6 +94,8 @@ button:disabled { opacity: .45; cursor: default; }
 .rows .bs .badge { min-width: 22px; height: 22px; padding: 0 7px; font-size: 13px; }
 .rows .bs .badge.num { width: 22px; padding: 0; font-size: 14px; }
 .rows .row > span.star { flex: none; width: 44px; display: grid; place-items: center; color: #8a919c; }
+.rows .row > span.tick { flex: none; width: 28px; height: 28px; }
+.tick svg { display: block; }
 .star svg { width: 28px; height: 28px; stroke-width: 1.8; }
 .rows .row > span.star.on { color: #c98a00; }
 
@@ -132,6 +138,8 @@ button:disabled { opacity: .45; cursor: default; }
 .map .train svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .map .train { transition: none; } }
 .foot { margin-top: auto; padding-top: 18px; }
+.foot p { margin: 8px 0 14px; text-align: center; }
+.switch + p { margin-bottom: 14px; }
 
 /* 설정 */
 section h2 { font-size: 19px; margin-bottom: 6px; }

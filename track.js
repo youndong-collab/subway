@@ -1,5 +1,5 @@
 // 열차 한 대를 따라가며 언제 알릴지 정한다. 시계도 통신도 모르는 순수 계산이라 그대로 검사할 수 있다.
-import { ahead, isEnd, resolve, secs } from './route.js?v=47a287be82';
+import { ahead, isEnd, resolve, secs } from './route.js?v=2dbe3c3520';
 
 export const DWELL = 30e3;                       // 역마다 서 있는 시간
 const RANK = { 3: 0, 0: 1, 1: 2, 2: 3 };         // 전역 출발 → 진입 → 도착 → 출발
