@@ -1,5 +1,5 @@
 // 노선 위의 길 찾기와 열차가 앞으로 지날 역. 화면과 서버가 함께 쓴다.
-import { LINES } from './lines.js?v=13880ca5c2';
+import { LINES } from './lines.js?v=edb8992ba6';
 
 // 서울시 실시간 정보와 역 목록은 이름 적는 법이 조금씩 다르다. 견줄 때는 괄호와 점을 떼고 본다.
 export function norm(n) {

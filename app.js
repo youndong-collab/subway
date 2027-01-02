@@ -1,8 +1,8 @@
-import { LINES } from './lines.js?v=13880ca5c2';
-import { norm, path, stations } from './route.js?v=13880ca5c2';
-import { AREA, areaOf, direct, nearest, placeOf, twin } from './near.js?v=13880ca5c2';
-import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=13880ca5c2';
-import { W } from './words.js?v=13880ca5c2';
+import { LINES } from './lines.js?v=edb8992ba6';
+import { norm, path, stations } from './route.js?v=edb8992ba6';
+import { AREA, areaOf, direct, nearest, placeOf, twin } from './near.js?v=edb8992ba6';
+import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=edb8992ba6';
+import { W } from './words.js?v=edb8992ba6';
 
 const app = document.getElementById('app');
 const h = (tag, props = {}, ...kids) => {
@@ -98,8 +98,8 @@ const favorites = (a, tell, all = true) => h('div', { class: 'pills' }, favs().f
 
 /* ───── 지역 고르기 ───── */
 const about = (area) => { // 다니는 노선과 정보의 바탕
-  const l = Object.values(LINES).filter((x) => (x.area ?? 'capital') === area), n = l.map((x) => x.name[0]);
-  return area === 'capital' ? '실시간 열차 위치. 인천 1·2호선은 시간표' : `${n.length > 1 ? `${n[0]}~${n.at(-1)}` : n[0]}호선, ${month(l[0].table)} 시간표`;
+  const l = Object.values(LINES).filter((x) => (x.area ?? 'capital') === area), n = l.filter((x) => /^\d/.test(x.name)).map((x) => x.name[0]), more = l.filter((x) => !/^\d/.test(x.name)).map((x) => `과 ${x.name}`).join('');
+  return area === 'capital' ? '실시간 열차 위치. 인천 1·2호선은 시간표' : `${n.length > 1 ? `${n[0]}~${n.at(-1)}` : n[0]}호선${more}, ${month(l[0].table)} 시간표`;
 };
 function regions() {
   const me = enter(), tell = h('p', { class: 'soft small', role: 'status' }), box = h('ul', { class: 'rows' });

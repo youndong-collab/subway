@@ -1,6 +1,6 @@
 // 서버와 말하기, 알림 허용 받기
-import { SERVER } from './config.js?v=13880ca5c2';
-import { apple, installed, W } from './words.js?v=13880ca5c2';
+import { SERVER } from './config.js?v=edb8992ba6';
+import { apple, installed, W } from './words.js?v=edb8992ba6';
 
 export let sub = null;
 export let problem = ''; // 알림을 받을 수 없는 까닭
