@@ -13,6 +13,7 @@ button:disabled { opacity: .45; cursor: default; }
 .soft { color: var(--soft); }
 .small { font-size: 15px; }
 .bad { color: var(--bad); }
+.stamp { margin: auto 0 0; padding-top: 32px; font-size: 13px; text-align: center; color: var(--soft); } /* 처음 화면 맨 아래 업데이트 날짜 */
 .wait { padding: 40px 0; text-align: center; color: var(--soft); }
 
 /* 머리 */

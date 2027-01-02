@@ -1,8 +1,8 @@
-import { LINES } from './lines.js?v=edb8992ba6';
-import { norm, path, stations } from './route.js?v=edb8992ba6';
-import { AREA, areaOf, direct, nearest, placeOf, twin } from './near.js?v=edb8992ba6';
-import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=edb8992ba6';
-import { W } from './words.js?v=edb8992ba6';
+import { LINES } from './lines.js?v=665ba9fa26';
+import { norm, path, stations } from './route.js?v=665ba9fa26';
+import { AREA, areaOf, direct, nearest, placeOf, twin } from './near.js?v=665ba9fa26';
+import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=665ba9fa26';
+import { W } from './words.js?v=665ba9fa26';
 
 const app = document.getElementById('app');
 const h = (tag, props = {}, ...kids) => {
@@ -65,6 +65,7 @@ const board = (p, want = S.line) => { const a = here(), b = goal(); join(p, b ==
 const label = (n) => n === 0 ? '도착 직전' : `${n}정거장 전`;
 
 /* ───── 처음 ───── */
+const UPDATED = document.documentElement.dataset.updated; // 배포준비.py 가 올리는 날을 적는다
 function home() {
   enter(); const mine = routes(), stars = favs(); S.home = true; S.edit &&= mine.length > 0;
   const a = here(), b = goal(), ways = direct(a, b), spot = S.near?.list?.find((x) => x.place === a);
@@ -83,7 +84,8 @@ function home() {
     mine.length > 0 && h('div', { class: 'head' }, h('h2', {}, '최근 탄 길'), h('button', { onclick: () => { S.edit = !S.edit; home(); } }, S.edit ? '마침' : '지우기')),
     mine.length > 0 && h('ul', { class: 'rows' }, mine.map((r) => h('li', {},
       h('button', { class: 'row', onclick: () => { Object.assign(S, { line: r.line, from: r.from, to: r.to, edit: false, touched: Date.now() }); trains(); } }, badge(r.line), h('span', {}, h('b', {}, `${r.from} → ${r.to}`))),
-      S.edit && h('button', { class: 'del', 'aria-label': `${r.from}에서 ${r.to} 지우기`, onclick: () => { S.routes = S.routes.filter((x) => x !== r); keep.set('routes', S.routes); home(); } }, '지우기')))));
+      S.edit && h('button', { class: 'del', 'aria-label': `${r.from}에서 ${r.to} 지우기`, onclick: () => { S.routes = S.routes.filter((x) => x !== r); keep.set('routes', S.routes); home(); } }, '지우기')))),
+    h('p', { class: 'stamp' }, UPDATED ? `업데이트 ${UPDATED.split('-').map(Number).join('. ')}.` : '아직 올리지 않은 판'));
 }
 
 // 즐겨찾는 역 : 누르면 내릴 역이 되어 바로 열차를 찾는다
