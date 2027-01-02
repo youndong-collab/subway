@@ -1,7 +1,7 @@
 // 역의 자리 : 내 위치에서 가까운 역, 갈아탈 수 있는 같은 역, 두 역을 한 번에 잇는 노선. 화면에서만 쓴다.
-import { LINES } from './lines.js?v=2dbe3c3520';
-import { PLACES } from './places.js?v=2dbe3c3520';
-import { path, total } from './route.js?v=2dbe3c3520';
+import { LINES } from './lines.js?v=13880ca5c2';
+import { PLACES } from './places.js?v=13880ca5c2';
+import { path, total } from './route.js?v=13880ca5c2';
 
 export const AREA = { capital: '수도권', busan: '부산', daegu: '대구', daejeon: '대전', gwangju: '광주' };
 export const areaOf = (line) => LINES[line].area ?? 'capital';

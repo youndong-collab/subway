@@ -1,8 +1,8 @@
-import { LINES } from './lines.js?v=2dbe3c3520';
-import { norm, path, stations } from './route.js?v=2dbe3c3520';
-import { AREA, areaOf, direct, nearest, placeOf, twin } from './near.js?v=2dbe3c3520';
-import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=2dbe3c3520';
-import { W } from './words.js?v=2dbe3c3520';
+import { LINES } from './lines.js?v=13880ca5c2';
+import { norm, path, stations } from './route.js?v=13880ca5c2';
+import { AREA, areaOf, direct, nearest, placeOf, twin } from './near.js?v=13880ca5c2';
+import { allow, call, needHome, prepare, problem, sub } from './alarm.js?v=13880ca5c2';
+import { W } from './words.js?v=13880ca5c2';
 
 const app = document.getElementById('app');
 const h = (tag, props = {}, ...kids) => {
